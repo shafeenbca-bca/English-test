@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>English Grammar Quiz System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+  font-family:Segoe UI,Arial;
+  background:#eef2f7;
+  margin:0;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  min-height:100vh;
+  padding:20px 0;
+}
+.card{
+  background:#fff;
+  width:100%;
+  max-width:700px;
+  padding:22px;
+  border-radius:12px;
+  box-shadow:0 10px 25px rgba(0,0,0,.1);
+  margin-bottom:20px;
+}
+.hidden{display:none;}
+h2,h3{text-align:center;color:#2b6cb0;}
+button,input,select{
+  width:100%;
+  padding:10px;
+  margin:6px 0;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+button{
+  background:#2b6cb0;
+  color:white;
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+}
+.teacher{background:#805ad5;}
+.logout{background:#e53e3e;}
+.back{background:#718096;}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+.topic{
+  padding:14px;
+  border-radius:10px;
+  background:#edf2f7;
+  text-align:center;
+  font-weight:600;
+  cursor:pointer;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+td,th{
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center;
+}
+img.avatar{
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  object-fit:cover;
+}
+.option{
+  border:1px solid #ddd;
+  padding:10px;
+  margin:6px 0;
+  border-radius:6px;
+  cursor:pointer;
+}
+.correct{background:#c6f6d5;}
+.wrong{background:#fed7d7;}
+canvas{width:100%;max-height:220px;}
+@media(max-width:600px){
+  .grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- HOME PAGE -->
+<div class="card" id="homeBox">
+  <h2>English Grammar Quiz</h2>
+  <p style="text-align:center">Practice grammar topics & track performance</p>
+
+  <h3>📚 Topics Available</h3>
+  <div class="grid">
+    <div class="topic">Tenses</div>
+    <div class="topic">Articles</div>
+    <div class="topic">Prepositions</div>
+  </div>
+
+  <h3>🏆 Top Performers</h3>
+  <table id="topperTable">
+    <tr>
+      <th>Photo</th>
+      <th>Name</th>
+      <th>Avg %</th>
+    </tr>
+  </table>
+
+  <button onclick="goStudent()">👨‍🎓 Student Login</button>
+  <button class="teacher" onclick="goTeacher()">👨‍🏫 Teacher Login</button>
+</div>
+
+<!-- LOGIN -->
+<div class="card hidden" id="loginBox">
+  <h2 id="loginTitle"></h2>
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <button class="back" onclick="backHome()">Back</button>
+</div>
+
+<!-- STUDENT PROFILE -->
+<div class="card hidden" id="profileBox">
+  <h2>Student Profile</h2>
+  <img id="preview" class="avatar">
+  <input type="file" accept="image/*" onchange="loadImage(event)">
+  <input id="fullName" placeholder="Full Name">
+  <input id="rollNo" placeholder="Roll Number">
+  <input id="className" placeholder="Class / Department">
+  <button onclick="saveProfile()">Save & Continue</button>
+</div>
+
+<!-- TOPIC SELECTION -->
+<div class="card hidden" id="topicBox">
+  <h2>Select Topic</h2>
+  <button onclick="startQuiz('tenses')">Tenses</button>
+  <button onclick="startQuiz('articles')">Articles</button>
+  <button onclick="startQuiz('prepositions')">Prepositions</button>
+  <button onclick="showHistory()">History</button>
+  <button onclick="showChart()">Performance</button>
+  <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<!-- QUIZ -->
+<div class="card hidden" id="quizBox">
+  <h2>Quiz</h2>
+  <p id="question"></p>
+  <div id="options"></div>
+</div>
+
+<!-- RESULT PAGE -->
+<div class="card hidden" id="resultBox">
+  <h2>Quiz Result</h2>
+  <p id="resultScore"></p>
+  <p id="resultPercent"></p>
+  <button onclick="backToTopics()">Back to Topics</button>
+</div>
+
+<!-- HISTORY -->
+<div class="card hidden" id="historyBox">
+  <h2>Quiz History</h2>
+  <table id="historyTable"></table>
+  <button class="back" onclick="backToTopics()">Back</button>
+</div>
+
+<!-- PERFORMANCE -->
+<div class="card hidden" id="chartBox">
+  <h2>Performance Chart</h2>
+  <canvas id="chart"></canvas>
+  <button class="back" onclick="backToTopics()">Back</button>
+</div>
+
+<!-- TEACHER DASHBOARD -->
+<div class="card hidden" id="teacherBox">
+  <h2>Teacher/Admin Panel</h2>
+
+  <h3>📊 Student Scores Overview</h3>
+  <canvas id="teacherChart" height="200"></canvas>
+
+  <h3>📋 All Students</h3>
+  <table id="adminTable"></table>
+
+  <h3>🗑 Delete Student</h3>
+  <select id="delStudent"></select>
+  <button onclick="deleteStudent()">Delete Selected Student</button>
+
+  <h3>➕ Add New Question</h3>
+  <select id="qTopic">
+    <option value="tenses">Tenses</option>
+    <option value="articles">Articles</option>
+    <option value="prepositions">Prepositions</option>
+  </select>
+  <input id="qText" placeholder="Enter question">
+  <input id="o1" placeholder="Option 1">
+  <input id="o2" placeholder="Option 2">
+  <input id="o3" placeholder="Option 3">
+  <input id="correctOpt" placeholder="Correct option (1/2/3)">
+  <button onclick="addQuestion()">Add Question</button>
+
+  <h3>✏️ Edit Question</h3>
+  <select id="editTopic">
+    <option value="tenses">Tenses</option>
+    <option value="articles">Articles</option>
+    <option value="prepositions">Prepositions</option>
+  </select>
+  <select id="editQ"></select>
+  <input id="editQText" placeholder="Question text">
+  <input id="editO1" placeholder="Option 1">
+  <input id="editO2" placeholder="Option 2">
+  <input id="editO3" placeholder="Option 3">
+  <input id="editCorrect" placeholder="Correct option (1/2/3)">
+  <button onclick="editQuestion()">Save Changes</button>
+
+  <h3>🗑 Delete Question</h3>
+  <select id="delTopic">
+    <option value="tenses">Tenses</option>
+    <option value="articles">Articles</option>
+    <option value="prepositions">Prepositions</option>
+  </select>
+  <select id="delQ"></select>
+  <button onclick="deleteQuestion()">Delete Selected Question</button>
+
+  <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<script>
+// Quiz questions
+const questions={
+  tenses:[
+    {q:"She ___ to school daily.",o:["go","goes","gone"],a:2},
+    {q:"They ___ playing.",o:["is","are","was"],a:2},
+    {q:"I ___ a book yesterday.",o:["read","reads","reading"],a:1}
+  ],
+  articles:[
+    {q:"He is ___ honest man.",o:["a","an","the"],a:2},
+    {q:"___ sun rises in east.",o:["A","An","The"],a:3}
+  ],
+  prepositions:[
+    {q:"Book is ___ table.",o:["on","in","under"],a:1},
+    {q:"She is afraid ___ dogs.",o:["of","from","with"],a:1}
+  ]
+};
+
+let students=JSON.parse(localStorage.getItem("students"))||[];
+let currentUser, topic, index=0, score=0, photo="";
+
+// Load toppers
+function loadToppers(){
+  let table=document.getElementById("topperTable");
+  table.innerHTML="<tr><th>Photo</th><th>Name</th><th>Avg %</th></tr>";
+  if(students.length===0){table.innerHTML+="<tr><td colspan='3'>No students yet</td></tr>"; return;}
+  let ranked=students.map(s=>{let avg=s.history.length?s.history.reduce((a,b)=>a+Number(b.percent),0)/s.history.length:0; return {...s,avg};});
+  ranked.sort((a,b)=>b.avg-a.avg);
+  ranked.slice(0,5).forEach(s=>{
+    table.innerHTML+=`<tr><td><img src="${s.photo||'https://i.pravatar.cc/50?img=1'}" class="avatar"></td><td>${s.name}</td><td>${s.avg.toFixed(1)}</td></tr>`;
+  });
+}
+loadToppers();
+
+// Navigation
+function goStudent(){role="student"; homeBox.classList.add("hidden"); loginBox.classList.remove("hidden"); loginTitle.innerText="Student Login";}
+function goTeacher(){role="teacher"; homeBox.classList.add("hidden"); loginBox.classList.remove("hidden"); loginTitle.innerText="Teacher Login";}
+function backHome(){loginBox.classList.add("hidden"); homeBox.classList.remove("hidden");}
+
+// Login
+function login(){
+  if(role==="teacher"){
+    if(username.value!=="admin"||password.value!=="admin123"){alert("Invalid admin"); return;}
+    loginBox.classList.add("hidden"); teacherBox.classList.remove("hidden"); loadAdmin(); loadTeacherChart(); updateStudentList(); updateEditList(); updateDeleteList();
+  } else {
+    if(!username.value){alert("Enter username"); return;}
+    currentUser=username.value;
+    loginBox.classList.add("hidden"); profileBox.classList.remove("hidden");
+  }
+}
+
+// Profile
+function loadImage(e){let reader=new FileReader(); reader.onload=()=>{photo=reader.result; preview.src=photo;}; reader.readAsDataURL(e.target.files[0]);}
+function saveProfile(){
+  let s={user:currentUser,name:fullName.value,roll:rollNo.value,class:className.value,photo:photo,history:[]};
+  students.push(s); localStorage.setItem("students",JSON.stringify(students));
+  profileBox.classList.add("hidden"); topicBox.classList.remove("hidden"); loadToppers();
+}
+
+// Quiz & Result
+function startQuiz(t){topic=t; index=0; score=0; topicBox.classList.add("hidden"); quizBox.classList.remove("hidden"); showQuestion();}
+function showQuestion(){
+  if(index>=questions[topic].length){saveResult(); quizBox.classList.add("hidden"); showResult(); return;}
+  question.innerText=questions[topic][index].q;
+  options.innerHTML="";
+  questions[topic][index].o.forEach((opt,i)=>{
+    let d=document.createElement("div"); d.className="option"; d.innerText=opt;
+    d.onclick=()=>{
+      if(i+1===questions[topic][index].a){score++; d.classList.add("correct");} else {d.classList.add("wrong");}
+      setTimeout(()=>{index++; showQuestion();},600);
+    }
+    options.appendChild(d);
+  });
+}
+function saveResult(){let s=students.find(x=>x.user===currentUser); let p=(score/questions[topic].length*100).toFixed(1); s.history.push({topic,score,percent:p,date:new Date().toLocaleString()}); localStorage.setItem("students",JSON.stringify(students)); loadToppers();}
+function showResult(){resultBox.classList.remove("hidden"); let total=questions[topic].length; let percent=(score/total*100).toFixed(1); resultScore.innerText=`Score: ${score} / ${total}`; resultPercent.innerText=`Percentage: ${percent}%`;}
+
+// History & Chart
+function showHistory(){topicBox.classList.add("hidden"); historyBox.classList.remove("hidden"); let s=students.find(x=>x.user===currentUser); historyTable.innerHTML="<tr><th>Topic</th><th>Score</th><th>%</th><th>Date</th></tr>"; s.history.forEach(h=>{historyTable.innerHTML+=`<tr><td>${h.topic}</td><td>${h.score}</td><td>${h.percent}</td><td>${h.date}</td></tr>`;});}
+function showChart(){topicBox.classList.add("hidden"); chartBox.classList.remove("hidden"); let ctx=document.getElementById("chart").getContext("2d"); ctx.clearRect(0,0,400,220); let s=students.find(x=>x.user===currentUser); s.history.forEach((h,i)=>{ctx.fillStyle="#2b6cb0"; ctx.fillRect(40+i*40,200-h.percent*1.5,30,h.percent*1.5); ctx.fillStyle="black"; ctx.fillText(h.topic,40+i*40,195);});}
+
+// Teacher functions (Add/Edit/Delete Questions & Delete Students & Charts)
+function updateDeleteList(){let topic=document.getElementById("delTopic").value; let delQ=document.getElementById("delQ"); delQ.innerHTML=""; questions[topic].forEach((q,i)=>{let opt=document.createElement("option"); opt.value=i; opt.innerText=q.q; delQ.appendChild(opt);});}
+document.getElementById("delTopic").addEventListener("change",updateDeleteList);
+function addQuestion(){let topic=document.getElementById("qTopic").value; let qText=document.getElementById("qText").value; let o1=document.getElementById("o1").value; let o2=document.getElementById("o2").value; let o3=document.getElementById("o3").value; let correct=parseInt(document.getElementById("correctOpt").value); if(!qText||!o1||!o2||!o3||![1,2,3].includes(correct)){alert("Fill all fields correctly!"); return;} questions[topic].push({q:qText,o:[o1,o2,o3],a:correct}); alert("Question added!"); updateEditList(); updateDeleteList();}
+function updateEditList(){let topic=document.getElementById("editTopic").value; let editQ=document.getElementById("editQ"); editQ.innerHTML=""; questions[topic].forEach((q,i)=>{let opt=document.createElement("option"); opt.value=i; opt.innerText=q.q; editQ.appendChild(opt);}); populateEditFields();}
+document.getElementById("editTopic").addEventListener("change",updateEditList);
+document.getElementById("editQ").addEventListener("change",populateEditFields);
+function populateEditFields(){let topic=document.getElementById("editTopic").value; let qIndex=document.getElementById("editQ").value; if(qIndex==="") return; let q=questions[topic][qIndex]; editQText.value=q.q; editO1.value=q.o[0]; editO2.value=q.o[1]; editO3.value=q.o[2]; editCorrect.value=q.a;}
+function editQuestion(){let topic=document.getElementById("editTopic").value; let qIndex=parseInt(document.getElementById("editQ").value); if(isNaN(qIndex)){alert("Select a question"); return;} questions[topic][qIndex]={q:editQText.value,o:[editO1.value,editO2.value,editO3.value],a:parseInt(editCorrect.value)}; alert("Question updated!"); updateEditList(); updateDeleteList();}
+function deleteQuestion(){let topic=document.getElementById("delTopic").value; let delIndex=parseInt(document.getElementById("delQ").value); if(confirm("Are you sure you want to delete this question?")){questions[topic].splice(delIndex,1); alert("Deleted!"); updateDeleteList(); updateEditList();}}
+function updateStudentList(){let delStudent=document.getElementById("delStudent"); delStudent.innerHTML=""; students.forEach((s,i)=>{let opt=document.createElement("option"); opt.value=i; opt.innerText=s.name; delStudent.appendChild(opt);});}
+function deleteStudent(){let index=parseInt(document.getElementById("delStudent").value); if(confirm("Delete this student?")){students.splice(index,1); localStorage.setItem("students",JSON.stringify(students)); loadAdmin(); updateStudentList(); loadToppers();}}
+function loadAdmin(){adminTable.innerHTML="<tr><th>Photo</th><th>Name</th><th>Topic</th><th>%</th></tr>"; students.forEach(s=>{s.history.forEach(h=>{adminTable.innerHTML+=`<tr><td><img src='${s.photo||'https://i.pravatar.cc/50?img=1'}' class='avatar'></td><td>${s.name}</td><td>${h.topic}</td><td>${h.percent}</td></tr>`;});});}
+function loadTeacherChart(){let ctx=document.getElementById("teacherChart").getContext("2d"); ctx.clearRect(0,0,600,200); let labels=[], values=[]; students.forEach(s=>{labels.push(s.name); let avg=s.history.length?s.history.reduce((a,b)=>a+Number(b.percent),0)/s.history.length:0; values.push(avg);}); values.forEach((v,i)=>{ctx.fillStyle="#2b6cb0"; ctx.fillRect(40+i*50,200-v*1.5,30,v*1.5); ctx.fillStyle="black"; ctx.fillText(labels[i],40+i*50,195);});}
+
+// Back & Logout
+function backToTopics(){historyBox.classList.add("hidden"); chartBox.classList.add("hidden"); resultBox.classList.add("hidden"); topicBox.classList.remove("hidden");}
+function logout(){location.reload();}
+</script>
+</body>
+</html>
